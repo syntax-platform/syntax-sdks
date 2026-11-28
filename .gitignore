@@ -1,0 +1,7 @@
+node_modules/
+dist/
+storybook-static/
+release-tarballs/
+*.tgz
+*.tsbuildinfo
+.vite/
