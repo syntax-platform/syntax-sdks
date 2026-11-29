@@ -5,3 +5,7 @@ release-tarballs/
 *.tgz
 *.tsbuildinfo
 .vite/
+test-results/
+playwright-report/
+# Local copies retained in the worktree. UI typography is provided by the host.
+packages/ui/src/fonts/*.woff2

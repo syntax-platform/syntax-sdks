@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url'
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const outDir = join(root, 'release-tarballs')
-const tag = process.env.SYNTAX_KIT_TAG || process.argv[2] || ''
-const repo = process.env.SYNTAX_KIT_REPO || 'syntax-platform/syntax-kit'
+const tag = process.env.SYNTAX_SDKS_TAG || process.env.SYNTAX_KIT_TAG || process.argv[2] || ''
+const repo = process.env.SYNTAX_SDKS_REPO || process.env.SYNTAX_KIT_REPO || 'syntax-platform/syntax-sdks'
 
 const packageDirs = [
   'packages/sdk',
@@ -16,19 +16,9 @@ const packageDirs = [
   'packages/cli',
 ]
 
-function npmBin() {
-  return process.platform === 'win32' ? 'npm.cmd' : 'npm'
-}
-
 function runNpm(args, cwd) {
-  if (process.platform === 'win32') {
-    execFileSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `npm ${args.join(' ')}`], {
-      cwd,
-      stdio: 'inherit',
-    })
-  } else {
-    execFileSync(npmBin(), args, { cwd, stdio: 'inherit' })
-  }
+  if (!process.env.npm_execpath) throw new Error('Run this script with npm run pack:release.')
+  execFileSync(process.execPath, [process.env.npm_execpath, ...args], { cwd, stdio: 'inherit' })
 }
 
 await rm(outDir, { recursive: true, force: true })
@@ -74,7 +64,7 @@ for (const meta of metas) {
         patched[field][depName] = tarballUrlByName.get(depName)
         changed = true
       } else if (typeof depSpec === 'string' && depSpec.startsWith('workspace:')) {
-        throw new Error(`Cannot pack ${meta.pkg.name} with unresolved workspace dep ${depName} without SYNTAX_KIT_TAG`)
+        throw new Error(`Cannot pack ${meta.pkg.name} with unresolved workspace dep ${depName} without SYNTAX_SDKS_TAG`)
       }
     }
   }

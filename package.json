@@ -1,5 +1,5 @@
 {
-  "name": "syntax-kit",
+  "name": "syntax-sdks",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -8,21 +8,29 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build -w @syntax/sdk && npm run build -w @syntax/draw && npm run build -w @syntax/ui && npm run build -w @syntax/vite-plugin && npm run build -w @syntax/cli && npm run build-storybook",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "pack:release": "node scripts/pack-release.mjs",
     "storybook": "npm --workspace apps/storybook run dev",
-    "build-storybook": "npm --workspace apps/storybook run build"
+    "build-storybook": "npm --workspace apps/storybook run build",
+    "measure:draw": "node scripts/measure-draw.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
     "@types/react": "18.3.24",
     "@types/react-dom": "18.3.7",
+    "esbuild": "0.28.2",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "tsup": "^8.5.0",
     "typescript": "5.9.2",
     "vite": "7.3.8"
+  },
+  "overrides": {
+    "esbuild": "0.28.2",
+    "@joshwooding/vite-plugin-react-docgen-typescript": {
+      "glob": "14.0.6"
+    }
   }
 }

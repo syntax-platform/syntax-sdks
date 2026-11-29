@@ -38,3 +38,5 @@ export {
   type SyntaxSdkHostBridge,
   type SyntaxSlotProps,
 } from './hostBridge'
+
+export { HOST_MODULES, MOD_ASSET_RESOLVER, MOD_MANIFEST } from './bundle'

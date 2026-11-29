@@ -1,0 +1,20 @@
+{
+  "name": "@syntax/cli",
+  "version": "0.3.0",
+  "type": "module",
+  "bin": { "syntax": "./dist/cli.js" },
+  "exports": { "./api": { "types": "./dist/api.d.ts", "import": "./dist/api.js" } },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup src/api.ts src/cli.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@syntax/sdk": "0.1.0",
+    "@syntax/vite-plugin": "0.3.0",
+    "es-module-lexer": "3.0.5",
+    "fflate": "0.8.3",
+    "vite": "7.3.8"
+  }
+}

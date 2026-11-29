@@ -1,0 +1,576 @@
+/* @syntax/draw — calm, token-driven drawing & split-pane styles */
+
+.sx-draw-workspace,
+.sx-draw-canvas,
+.sx-draw-drawer,
+.sx-draw-radial-backdrop,
+.sx-split {
+  --sx-draw-bg: #ffffff;
+  --sx-draw-surface: rgba(255, 255, 255, 0.92);
+  --sx-draw-surface-solid: #ffffff;
+  --sx-draw-surface-hover: #f3f4f6;
+  --sx-draw-surface-active: #eef2ff;
+  --sx-draw-border: rgba(20, 20, 20, 0.11);
+  --sx-draw-fg: #141414;
+  --sx-draw-muted: #6b7280;
+  --sx-draw-accent: #2563eb;
+  --sx-draw-accent-ok: #15803d;
+  --sx-draw-danger: #dc2626;
+  --sx-draw-shadow: 0 6px 22px rgba(20, 20, 20, 0.08), 0 1px 3px rgba(20, 20, 20, 0.06);
+  --sx-draw-radius: 12px;
+  --sx-draw-font: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.sx-draw-workspace[data-theme='dark'],
+.sx-draw-canvas[data-theme='dark'],
+.sx-draw-drawer[data-theme='dark'],
+.sx-draw-radial-backdrop[data-theme='dark'],
+.sx-split[data-theme='dark'] {
+  --sx-draw-bg: #141414;
+  --sx-draw-surface: rgba(28, 28, 28, 0.92);
+  --sx-draw-surface-solid: #1c1c1c;
+  --sx-draw-surface-hover: #262626;
+  --sx-draw-surface-active: rgba(96, 165, 250, 0.18);
+  --sx-draw-border: rgba(242, 242, 242, 0.12);
+  --sx-draw-fg: #f2f2f2;
+  --sx-draw-muted: #9ca3af;
+  --sx-draw-accent: #60a5fa;
+  --sx-draw-accent-ok: #4ade80;
+  --sx-draw-danger: #f87171;
+  --sx-draw-shadow: 0 8px 26px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* Workspace & Dual-Layer Canvas */
+
+.sx-draw-workspace {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--sx-draw-bg);
+  color: var(--sx-draw-fg);
+  font-family: var(--sx-draw-font);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sx-draw-canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+  background: var(--sx-draw-bg);
+}
+
+.sx-draw-bg,
+.sx-draw-bg-svg,
+.sx-draw-layer,
+.sx-draw-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.sx-draw-layer {
+  display: block;
+}
+
+/* Chrome & Stroking Dim */
+
+.sx-draw-chrome {
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.sx-draw-workspace[data-stroking] .sx-draw-chrome {
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+.sx-draw-toolbar-wrap {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.sx-draw-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--sx-draw-surface);
+  border: 1px solid var(--sx-draw-border);
+  box-shadow: var(--sx-draw-shadow);
+  backdrop-filter: blur(12px);
+}
+
+.sx-draw-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sx-draw-divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: var(--sx-draw-border);
+}
+
+.sx-draw-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sx-draw-fg);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, transform 100ms ease;
+}
+
+.sx-draw-tool-btn:hover:not(:disabled) {
+  background: var(--sx-draw-surface-hover);
+}
+
+.sx-draw-tool-btn[data-active] {
+  background: var(--sx-draw-surface-active);
+  color: var(--sx-draw-accent);
+}
+
+.sx-draw-tool-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.sx-draw-tool-btn:focus-visible,
+.sx-draw-swatch:focus-visible,
+.sx-draw-seg-btn:focus-visible,
+.sx-draw-clear-btn:focus-visible,
+.sx-split-handle:focus-visible {
+  outline: 2px solid var(--sx-draw-accent);
+  outline-offset: 2px;
+}
+
+.sx-draw-brush-dot {
+  display: block;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1.5px var(--sx-draw-border);
+  transition: width 120ms ease, height 120ms ease, background-color 120ms ease;
+}
+
+.sx-draw-footer {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+}
+
+/* Brush Drawer */
+
+.sx-draw-drawer {
+  width: 232px;
+  padding: 12px;
+  border-radius: var(--sx-draw-radius);
+  background: var(--sx-draw-surface);
+  border: 1px solid var(--sx-draw-border);
+  box-shadow: var(--sx-draw-shadow);
+  backdrop-filter: blur(14px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--sx-draw-fg);
+  font-size: 12px;
+}
+
+.sx-draw-preview {
+  height: 42px;
+  border-radius: 8px;
+  background: var(--sx-draw-bg);
+  border: 1px solid var(--sx-draw-border);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.sx-draw-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sx-draw-swatches {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.sx-draw-swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 120ms ease;
+}
+
+.sx-draw-swatch:hover {
+  transform: scale(1.08);
+}
+
+.sx-draw-swatch[data-active] {
+  border-color: var(--sx-draw-accent);
+}
+
+.sx-draw-swatch-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+
+.sx-draw-slider-row {
+  display: grid;
+  grid-template-columns: 46px 1fr 34px;
+  align-items: center;
+  gap: 8px;
+}
+
+.sx-draw-label {
+  color: var(--sx-draw-muted);
+  font-weight: 500;
+}
+
+.sx-draw-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--sx-draw-muted);
+}
+
+.sx-draw-range {
+  width: 100%;
+  accent-color: var(--sx-draw-accent);
+  cursor: pointer;
+}
+
+.sx-draw-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--sx-draw-surface-hover);
+}
+
+.sx-draw-seg-btn {
+  padding: 5px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sx-draw-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.sx-draw-seg-btn[data-active] {
+  background: var(--sx-draw-surface-solid);
+  color: var(--sx-draw-fg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.sx-draw-drawer-footer {
+  padding-top: 6px;
+  border-top: 1px solid var(--sx-draw-border);
+}
+
+.sx-draw-clear-confirm {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}
+
+.sx-draw-clear-btn {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--sx-draw-border);
+  background: transparent;
+  color: var(--sx-draw-fg);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.sx-draw-clear-btn:hover:not(:disabled) {
+  background: var(--sx-draw-surface-hover);
+}
+
+.sx-draw-clear-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sx-draw-clear-danger {
+  color: var(--sx-draw-danger);
+  border-color: var(--sx-draw-danger);
+}
+
+/* Radial Tool Menu */
+
+.sx-draw-radial-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  touch-action: none;
+}
+
+.sx-draw-radial-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.sx-draw-radial-ring {
+  fill: none;
+  stroke: var(--sx-draw-border);
+  stroke-width: 2;
+}
+
+.sx-draw-radial-arc {
+  fill: none;
+  stroke: var(--sx-draw-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.sx-draw-radial-hub {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.sx-draw-radial-membrane {
+  fill: var(--sx-draw-surface);
+  stroke: var(--sx-draw-border);
+  stroke-width: 1.5;
+}
+
+.sx-draw-radial-nucleus {
+  fill: var(--sx-draw-accent);
+  transition: r 100ms ease, fill 100ms ease;
+}
+
+.sx-draw-radial-nucleus[data-active] {
+  fill: var(--sx-draw-accent-ok);
+}
+
+.sx-draw-radial-cursor-halo {
+  fill: var(--sx-draw-accent);
+  fill-opacity: 0.2;
+}
+
+.sx-draw-radial-cursor-dot {
+  fill: var(--sx-draw-accent);
+  stroke: var(--sx-draw-surface-solid);
+  stroke-width: 1.4;
+}
+
+.sx-draw-radial-cursor-halo[data-active],
+.sx-draw-radial-cursor-dot[data-active] {
+  fill: var(--sx-draw-accent-ok);
+}
+
+.sx-draw-radial-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--sx-draw-border);
+  background: var(--sx-draw-surface);
+  color: var(--sx-draw-fg);
+  box-shadow: var(--sx-draw-shadow);
+  backdrop-filter: blur(12px);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  animation: sx-radial-pop 140ms cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+  animation-delay: var(--sx-node-delay, 0ms);
+  transition: background-color 100ms ease, border-color 100ms ease, transform 100ms ease;
+}
+
+.sx-draw-radial-node[data-current] {
+  border-color: var(--sx-draw-accent);
+}
+
+.sx-draw-radial-node[data-selected] {
+  background: var(--sx-draw-accent);
+  border-color: var(--sx-draw-accent);
+  color: #ffffff;
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.sx-draw-radial-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+@keyframes sx-radial-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* SplitPane */
+
+.sx-split {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--sx-draw-font);
+}
+
+.sx-split[data-orientation='vertical'] {
+  flex-direction: row;
+}
+
+.sx-split[data-orientation='vertical'][data-flipped] {
+  flex-direction: row-reverse;
+}
+
+.sx-split[data-orientation='horizontal'] {
+  flex-direction: column;
+}
+
+.sx-split[data-orientation='horizontal'][data-flipped] {
+  flex-direction: column-reverse;
+}
+
+.sx-split-pane {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  flex-grow: 1;
+  flex-shrink: 1;
+  overflow: hidden;
+}
+
+.sx-split[data-dragging] .sx-split-pane {
+  user-select: none;
+  pointer-events: none;
+}
+
+.sx-split-handle {
+  position: relative;
+  z-index: 15;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  touch-action: none;
+}
+
+.sx-split-handle[data-orientation='vertical'] {
+  width: 10px;
+  cursor: col-resize;
+}
+
+.sx-split-handle[data-orientation='horizontal'] {
+  height: 10px;
+  cursor: row-resize;
+}
+
+.sx-split-handle[data-fullscreen] {
+  cursor: pointer;
+}
+
+.sx-split-bar {
+  border-radius: 999px;
+  background: var(--sx-draw-border);
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.sx-split-handle[data-orientation='vertical'] .sx-split-bar {
+  width: 3px;
+  height: 36px;
+}
+
+.sx-split-handle[data-orientation='horizontal'] .sx-split-bar {
+  width: 36px;
+  height: 3px;
+}
+
+.sx-split-handle:hover .sx-split-bar,
+.sx-split[data-dragging] .sx-split-bar {
+  background: var(--sx-draw-accent);
+  transform: scale(1.15);
+}
+
+.sx-split-handle[data-tension='close'] .sx-split-bar {
+  background: var(--sx-draw-danger);
+}
+
+.sx-split-handle[data-tension='fullscreen'] .sx-split-bar {
+  background: var(--sx-draw-accent-ok);
+}
+
+.sx-split-cue {
+  position: absolute;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--sx-draw-surface-solid);
+  border: 1px solid var(--sx-draw-border);
+  box-shadow: var(--sx-draw-shadow);
+  color: var(--sx-draw-fg);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.sx-split-handle[data-orientation='vertical'] .sx-split-cue {
+  left: 14px;
+}
+
+.sx-split-handle[data-orientation='vertical'][data-flipped] .sx-split-cue {
+  left: auto;
+  right: 14px;
+}
+
+.sx-split-handle[data-orientation='horizontal'] .sx-split-cue {
+  top: 14px;
+}
