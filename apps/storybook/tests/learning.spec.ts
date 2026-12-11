@@ -1,5 +1,25 @@
 import { expect, test } from '@playwright/test'
 
+test('a lesson owns the toggle and the docked controls stay above the paper on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 840 })
+  await page.goto('/iframe.html?id=drawing-workspace--lesson-toggle&viewMode=story')
+  const open = page.getByRole('button', { name: 'Open drawing workspace' })
+  await expect(open).toHaveAttribute('aria-expanded', 'false')
+  await open.press('Space')
+  const close = page.getByRole('button', { name: 'Close drawing workspace' })
+  await expect(close).toHaveAttribute('aria-expanded', 'true')
+  const toolbar = page.getByRole('toolbar', { name: 'Drawing tools' })
+  const canvas = page.getByRole('region', { name: 'Drawing canvas' })
+  await expect(toolbar).toBeVisible()
+  const toolbarBox = await toolbar.boundingBox()
+  const canvasBox = await canvas.boundingBox()
+  expect(toolbarBox).not.toBeNull()
+  expect(canvasBox).not.toBeNull()
+  expect(toolbarBox!.y + toolbarBox!.height).toBeLessThanOrEqual(canvasBox!.y)
+  await close.press('Space')
+  await expect(toolbar).toHaveCount(0)
+})
+
 test('keyboard and pointer move the point on the coordinate graph', async ({ page }) => {
   await page.goto('/iframe.html?id=math-coordinate-graph--perpendicular-lines&viewMode=story')
   const point = page.getByRole('application', { name: /^Point P at/ })

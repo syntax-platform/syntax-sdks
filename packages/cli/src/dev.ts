@@ -1,4 +1,5 @@
 import { createServer, type ServerResponse } from 'node:http'
+import { randomInt } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
@@ -30,6 +31,8 @@ export async function devMod({ directory = '.', port = 5191 }: {
   const dist = await mkdtemp(join(tmpdir(), 'syntax-dev-'))
   const clients = new Set<ServerResponse>()
   const snapshots = new Map<number, Snapshot>()
+  // Module URLs must stay unique when the CLI restarts on the same port.
+  let revision = randomInt(2 ** 47)
   let latest: Snapshot | undefined
   let buildError: string | undefined
 
@@ -101,7 +104,7 @@ export async function devMod({ directory = '.', port = 5191 }: {
     try {
       const files = await readBuildFiles(dist)
       const manifest = await checkBuildFiles(files)
-      const revision = (latest?.revision ?? 0) + 1
+      revision += 1
       latest = { revision, files, manifest }
       snapshots.set(revision, latest)
       if (snapshots.size > 3) snapshots.delete(revision - 3)

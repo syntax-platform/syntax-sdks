@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type CSSProperties,
@@ -36,6 +37,8 @@ export interface DrawWorkspaceProps extends UseDrawEngineOptions {
   readonly gridSpacing?: number
   readonly overlay?: (ctx: DrawLayerContext) => ReactNode
   readonly toolbar?: boolean
+  /** Place controls above the paper or float them over the canvas. */
+  readonly toolbarLayout?: 'docked' | 'floating'
   readonly brushDrawer?: boolean
   readonly radialMenu?: boolean
   readonly radialItems?: readonly RadialMenuItem[]
@@ -69,6 +72,7 @@ export function DrawWorkspace({
   gridSpacing = 24,
   overlay,
   toolbar = true,
+  toolbarLayout = 'floating',
   brushDrawer = true,
   radialMenu = true,
   radialItems,
@@ -92,6 +96,7 @@ export function DrawWorkspace({
   )
 
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const workspace = useRef<HTMLDivElement>(null)
 
   // Close brush drawer as soon as a stroke begins so the canvas stays calm
   useEffect(() => {
@@ -100,12 +105,13 @@ export function DrawWorkspace({
     }
   }, [state.isStroking, drawerOpen])
 
-  // Global keyboard shortcuts (Space hold-to-pan, Undo/Redo, tool hotkeys) + blur reset
+  // Keep shortcuts in the focused workspace so they cannot consume lesson controls.
   useEffect(() => {
     if (!shortcuts || readOnly || typeof window === 'undefined') return
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isEditableTarget(e.target)) return
+      if (e.defaultPrevented || !(e.target instanceof Element) || !workspace.current?.contains(e.target)) return
+      if (isEditableTarget(e.target) || e.target.closest('button, a[href], [role="button"]')) return
       const handled = engine.handleKeyDown({
         key: e.key,
         code: e.code,
@@ -134,6 +140,7 @@ export function DrawWorkspace({
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', onBlur)
+      engine.handleWindowBlur()
     }
   }, [engine, shortcuts, readOnly])
 
@@ -172,9 +179,12 @@ export function DrawWorkspace({
 
   return (
     <div
-      className={
-        className ? `sx-draw-workspace ${className}` : 'sx-draw-workspace'
-      }
+      ref={workspace}
+      className={[
+        'sx-draw-workspace',
+        toolbarLayout === 'docked' && 'sx-draw-workspace-docked',
+        className,
+      ].filter(Boolean).join(' ')}
       data-theme={theme}
       data-stroking={state.isStroking || undefined}
       style={style}

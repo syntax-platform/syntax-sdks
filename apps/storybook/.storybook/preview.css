@@ -18,3 +18,14 @@
 .story-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem; }
 .story-controls h2 { margin: 0; }
 .story-controls > span { display: inline-flex; align-items: center; gap: .4rem; }
+.story-drawing-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: .75rem;
+}
+
+.story-drawing-header h2 {
+  margin: 0;
+}

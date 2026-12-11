@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { DrawEngine, DrawWorkspace, SplitPane, exportDocumentToPng, type DrawTheme } from '@syntax/draw'
+import { DrawEngine, DrawWorkspace, DrawWorkspaceToggle, SplitPane, exportDocumentToPng, type DrawTheme, type DrawWorkspaceProps } from '@syntax/draw'
 import { Button } from '@syntax/ui'
 import { BrilliantGraph, MathText } from '@syntax/ui/math'
 import { givenScene } from './perpendicular'
@@ -34,6 +34,30 @@ export const AlongsideALesson: Story = {
       secondary={<DrawWorkspace {...args} theme={globals.theme} background="grid" />}
     />
   ),
+}
+
+function LessonDrawingToggle({ theme, args }: { theme: DrawTheme; args: DrawWorkspaceProps }) {
+  const [open, setOpen] = useState(false)
+  const [engine] = useState(() => new DrawEngine())
+  const workspaceId = useId()
+  return (
+    <section>
+      <header className="story-drawing-header">
+        <h2>Perpendicular lines</h2>
+        <DrawWorkspaceToggle open={open} onOpenChange={setOpen} aria-controls={workspaceId} />
+      </header>
+      <div id={workspaceId}>
+        <SplitPane theme={theme} open={open} onOpenChange={setOpen} style={{ height: 580 }}
+          primary={<div className="story-scratch-prompt"><BrilliantGraph scene={givenScene} /></div>}
+          secondary={<DrawWorkspace {...args} engine={engine} theme={theme} background="grid" toolbarLayout="docked" />}
+        />
+      </div>
+    </section>
+  )
+}
+
+export const LessonToggle: Story = {
+  render: (args, { globals }) => <LessonDrawingToggle args={args} theme={globals.theme} />,
 }
 
 function PngExport({ theme, gridSpacing }: { theme: DrawTheme; gridSpacing?: number }) {

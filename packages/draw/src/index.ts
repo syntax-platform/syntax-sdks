@@ -92,6 +92,7 @@ export {
   DrawWorkspace,
   type DrawWorkspaceProps,
 } from './components/DrawWorkspace'
+export { DrawWorkspaceToggle, type DrawWorkspaceToggleProps } from './components/DrawWorkspaceToggle'
 export {
   PaperBackground,
   type PaperBackgroundProps,

@@ -18,19 +18,20 @@ function appendPoints(
   existing: readonly StrokePoint[],
   incoming: readonly StrokePoint[],
   minDistSq = 0.25,
-): StrokePoint[] {
-  const next = existing.slice()
+): readonly StrokePoint[] {
+  let next: StrokePoint[] | undefined
   for (let i = 0; i < incoming.length; i++) {
     const pt = incoming[i]
-    const last = next[next.length - 1]
+    const last = (next ?? existing).at(-1)
     if (last) {
       const dx = pt[0] - last[0]
       const dy = pt[1] - last[1]
       if (dx * dx + dy * dy < minDistSq) continue
     }
+    next ??= existing.slice()
     next.push(pt)
   }
-  return next
+  return next ?? existing
 }
 
 function makeFreehandTool(config: {
@@ -90,11 +91,13 @@ function makeFreehandTool(config: {
       ctx.setActiveStroke(draft)
     },
 
-    onPointerUp(_input: DrawPointerInput, ctx: DrawToolContext) {
+    onPointerUp(input: DrawPointerInput, ctx: DrawToolContext) {
       if (!draft) return
+      const points = appendPoints(draft.points, [[input.worldX, input.worldY, input.pressure]])
       const finalized: DrawStroke = {
         ...draft,
-        bounds: computeStrokeBounds(draft.points, draft.size),
+        points,
+        bounds: computeStrokeBounds(points, draft.size),
       }
       draft = null
       ctx.commitActiveStroke(finalized)
@@ -108,7 +111,7 @@ function makeFreehandTool(config: {
   }
 }
 
-export const penTool: DrawTool = makeFreehandTool({
+const createPenTool = () => makeFreehandTool({
   id: 'pen',
   label: 'Pen',
   shortcut: 'P',
@@ -119,7 +122,7 @@ export const penTool: DrawTool = makeFreehandTool({
   simulatePressureWhenNotPen: true,
 })
 
-export const highlighterTool: DrawTool = makeFreehandTool({
+const createHighlighterTool = () => makeFreehandTool({
   id: 'highlighter',
   label: 'Highlighter',
   shortcut: 'H',
@@ -133,6 +136,11 @@ export const highlighterTool: DrawTool = makeFreehandTool({
 function createLineTool(): DrawTool {
   let anchor: StrokePoint | null = null
   let draft: DrawStroke | null = null
+
+  function linePoints(start: StrokePoint, input: DrawPointerInput): readonly StrokePoint[] {
+    const end: StrokePoint = [input.worldX, input.worldY, input.pressure]
+    return [start, input.shiftKey ? snapLineEndpoint(start, end, 15) : end]
+  }
 
   return {
     id: 'line',
@@ -160,17 +168,17 @@ function createLineTool(): DrawTool {
 
     onPointerMove(input: DrawPointerInput, ctx: DrawToolContext) {
       if (!draft || !anchor) return
-      const rawEnd: StrokePoint = [input.worldX, input.worldY, input.pressure]
-      const end = input.shiftKey ? snapLineEndpoint(anchor, rawEnd, 15) : rawEnd
-      draft = { ...draft, points: [anchor, end] }
+      draft = { ...draft, points: linePoints(anchor, input) }
       ctx.setActiveStroke(draft)
     },
 
-    onPointerUp(_input: DrawPointerInput, ctx: DrawToolContext) {
-      if (!draft) return
+    onPointerUp(input: DrawPointerInput, ctx: DrawToolContext) {
+      if (!draft || !anchor) return
+      const points = linePoints(anchor, input)
       const finalized: DrawStroke = {
         ...draft,
-        bounds: computeStrokeBounds(draft.points, draft.size),
+        points,
+        bounds: computeStrokeBounds(points, draft.size),
       }
       anchor = null
       draft = null
@@ -185,8 +193,6 @@ function createLineTool(): DrawTool {
     },
   }
 }
-
-export const lineTool: DrawTool = createLineTool()
 
 function createEraserTool(): DrawTool {
   let prevX = 0
@@ -321,8 +327,6 @@ function createEraserTool(): DrawTool {
   }
 }
 
-export const eraserTool: DrawTool = createEraserTool()
-
 function createPanTool(): DrawTool {
   let panning = false
   let lastScreenX = 0
@@ -361,7 +365,23 @@ function createPanTool(): DrawTool {
   }
 }
 
-export const panTool: DrawTool = createPanTool()
+export const penTool = createPenTool()
+export const highlighterTool = createHighlighterTool()
+export const lineTool = createLineTool()
+export const eraserTool = createEraserTool()
+export const panTool = createPanTool()
+
+const builtInFactories = new Map<DrawTool, () => DrawTool>([
+  [penTool, createPenTool],
+  [highlighterTool, createHighlighterTool],
+  [lineTool, createLineTool],
+  [eraserTool, createEraserTool],
+  [panTool, createPanTool],
+])
+
+export function instantiateDrawTool(tool: DrawTool): DrawTool {
+  return builtInFactories.get(tool)?.() ?? tool
+}
 
 export const defaultTools: readonly DrawTool[] = [
   penTool,

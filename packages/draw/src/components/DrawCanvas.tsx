@@ -106,7 +106,7 @@ export function DrawCanvas({
   // Non-passive wheel listener for smooth zoom/pan
   useEffect(() => {
     const el = containerRef.current
-    if (!el) return
+    if (!el || readOnly) return
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
@@ -115,7 +115,7 @@ export function DrawCanvas({
 
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [engine])
+  }, [engine, readOnly])
 
   // Render committed layer (only re-runs on document, camera, theme, or viewport change)
   useEffect(() => {
@@ -233,6 +233,7 @@ export function DrawCanvas({
     )
     if (handled) {
       e.preventDefault()
+      el.focus({ preventScroll: true })
       try {
         el.setPointerCapture(e.pointerId)
       } catch {
@@ -263,7 +264,6 @@ export function DrawCanvas({
   }
 
   const handlePointerCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (readOnly) return
     engine.handlePointerCancel(e.nativeEvent)
   }
 
@@ -274,6 +274,10 @@ export function DrawCanvas({
       data-theme={theme}
       data-tool={state.effectiveToolId}
       data-stroking={state.isStroking || undefined}
+      data-read-only={readOnly || undefined}
+      tabIndex={readOnly ? undefined : 0}
+      role={readOnly ? undefined : 'region'}
+      aria-label={readOnly ? undefined : 'Drawing canvas'}
       style={{ cursor, ...style }}
       onContextMenu={(e) => {
         if (onContextMenuTrigger) {
@@ -284,6 +288,7 @@ export function DrawCanvas({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerCancel}
+      onLostPointerCapture={handlePointerCancel}
     >
       {typeof background === 'function' ? (
         <div className="sx-draw-bg">{background(layerCtx)}</div>

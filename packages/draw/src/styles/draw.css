@@ -63,6 +63,10 @@
   background: var(--sx-draw-bg);
 }
 
+.sx-draw-canvas[data-read-only] {
+  touch-action: auto;
+}
+
 .sx-draw-bg,
 .sx-draw-bg-svg,
 .sx-draw-layer,
@@ -111,6 +115,72 @@
   border: 1px solid var(--sx-draw-border);
   box-shadow: var(--sx-draw-shadow);
   backdrop-filter: blur(12px);
+}
+
+.sx-draw-toggle {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 36px;
+  border: 1px solid var(--sx-draw-border, currentColor);
+  border-radius: 8px;
+  background: var(--sx-draw-surface, transparent);
+  color: var(--sx-draw-fg, inherit);
+  cursor: pointer;
+}
+
+.sx-draw-toggle[aria-expanded="true"] {
+  background: var(--sx-draw-surface-active, transparent);
+  color: var(--sx-draw-accent, inherit);
+}
+
+.sx-draw-toggle:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+.sx-draw-workspace-docked {
+  display: flex;
+  flex-direction: column;
+}
+
+.sx-draw-workspace-docked > .sx-draw-canvas {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.sx-draw-workspace-docked > .sx-draw-toolbar-wrap {
+  position: relative;
+  order: -1;
+  inset: auto;
+  transform: none;
+  background: var(--sx-draw-surface);
+  border-bottom: 1px solid var(--sx-draw-border);
+}
+
+.sx-draw-workspace-docked .sx-draw-toolbar {
+  width: 100%;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.sx-draw-workspace-docked .sx-draw-drawer {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 6px;
+  box-sizing: border-box;
+  max-width: calc(100% - 12px);
+}
+
+.sx-draw-workspace-docked[data-stroking] > .sx-draw-toolbar-wrap {
+  opacity: .72;
 }
 
 .sx-draw-slot {

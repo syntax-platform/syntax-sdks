@@ -20,6 +20,28 @@ import {
 
 const RECT = { left: 0, top: 0, width: 800, height: 600 }
 
+test('overlapping gestures in independent engines keep their own draft and pointer-up sample', () => {
+  for (const initialTool of ['pen', 'highlighter', 'line', 'pan']) {
+    const first = new DrawEngine({ initialTool })
+    const second = new DrawEngine({ initialTool })
+    const pointer = (pointerId, x) => ({ pointerId, clientX: x, clientY: 10 })
+    first.handlePointerDown(pointer(1, 10), RECT)
+    second.handlePointerDown(pointer(2, 80), RECT)
+    first.handlePointerMove(pointer(1, 20), RECT)
+    second.handlePointerMove(pointer(2, 95), RECT)
+    first.handlePointerUp(pointer(1, 30), RECT)
+    second.handlePointerUp(pointer(2, 110), RECT)
+    if (initialTool === 'pan') {
+      assert.equal(first.getSnapshot().camera.x, 10)
+      assert.equal(second.getSnapshot().camera.x, 15)
+    } else {
+      const xs = engine => engine.getDocument().strokes[0].points.map(point => point[0])
+      assert.deepEqual(xs(first), initialTool === 'line' ? [10, 30] : [10, 20, 30])
+      assert.deepEqual(xs(second), initialTool === 'line' ? [80, 110] : [80, 95, 110])
+    }
+  }
+})
+
 function drawLineStroke(engine, pts, opts = {}) {
   const pointerId = opts.pointerId ?? 1
   const pointerType = opts.pointerType ?? 'mouse'

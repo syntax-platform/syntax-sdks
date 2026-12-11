@@ -19,7 +19,7 @@ import type {
 } from '../types'
 import { computeDocumentBounds, computeStrokeBounds } from './geometry'
 import { HistoryStack } from './history'
-import { defaultTools } from './tools'
+import { defaultTools, instantiateDrawTool } from './tools'
 
 const EMPTY_DOC: DrawDocument = { version: 1, strokes: [] }
 const DEFAULT_CAMERA: DrawCamera = { x: 0, y: 0, zoom: 1 }
@@ -151,7 +151,8 @@ export class DrawEngine {
 
   constructor(options: DrawEngineOptions = {}) {
     const initialTools = options.tools ?? defaultTools
-    for (const tool of initialTools) {
+    for (const definition of initialTools) {
+      const tool = instantiateDrawTool(definition)
       this.#toolMap.set(tool.id, tool)
       this.#toolsList.push(tool)
     }
@@ -308,7 +309,8 @@ export class DrawEngine {
     this.#emit(true)
   }
 
-  registerTool(tool: DrawTool): void {
+  registerTool(definition: DrawTool): void {
+    const tool = instantiateDrawTool(definition)
     const exists = this.#toolMap.has(tool.id)
     this.#toolMap.set(tool.id, tool)
     if (exists) {
@@ -598,7 +600,7 @@ export class DrawEngine {
         return true
       }
       if (this.#shouldRejectTouchForDrawing() && this.effectiveToolId !== 'pan') {
-        return false
+        return true
       }
     }
 
@@ -705,11 +707,7 @@ export class DrawEngine {
   handlePointerCancel(e: { pointerId: number; pointerType?: string }): void {
     if (e.pointerType === 'touch') {
       this.#activeTouches.delete(e.pointerId)
-      if (this.#activeTouches.size < 2) {
-        this.#pinchActive = false
-        this.#lastPinchCenter = null
-        this.#lastPinchDist = 0
-      }
+      if (this.#pinchActive) this.#updatePinchMetrics()
     }
 
     if (this.#activePointerId === e.pointerId) {
