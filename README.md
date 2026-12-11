@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Retired on 2026-12-11.** This repository is archived and read-only. The course format, its checker, the checked edits and the CLI now live in [syntax-platform/syntax-course](https://github.com/syntax-platform/syntax-course), which Syntax depends on. Nothing here was deleted: the history stays readable, and the drawing workspace work that was in progress is saved on the branch [`wip/draw-workspace-2026-12-11`](https://github.com/syntax-platform/syntax-sdks/tree/wip/draw-workspace-2026-12-11). The drawing and maths pieces move across when the course core needs them, with this history noted.
+
 <h1 align="center">Syntax SDKs</h1>
 
 <p align="center">Official libraries, CLI, Vite plugin, and Storybook for building courses and mods on <a href="https://github.com/syntax-platform/syntax">Syntax</a>.</p>
